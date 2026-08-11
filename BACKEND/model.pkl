@@ -1,0 +1,144 @@
+import os
+import pandas as pd
+import joblib
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, classification_report
+
+
+# ---------------------------------------------------------
+# Paths
+# ---------------------------------------------------------
+
+DATA_PATH = "data/profiles.csv"
+MODEL_PATH = "model/model.pkl"
+
+
+# ---------------------------------------------------------
+# Load Dataset
+# ---------------------------------------------------------
+
+df = pd.read_csv(DATA_PATH)
+
+print("Dataset loaded successfully!")
+print(f"Total profiles: {len(df)}")
+
+
+# ---------------------------------------------------------
+# Features
+# ---------------------------------------------------------
+
+FEATURES = [
+    "followers",
+    "following",
+    "posts",
+    "account_age_days",
+    "avg_likes",
+    "avg_comments",
+    "has_profile_picture",
+    "has_bio",
+    "has_external_link"
+]
+
+TARGET = "label"
+
+
+X = df[FEATURES]
+y = df[TARGET]
+
+
+# ---------------------------------------------------------
+# Train / Test Split
+# ---------------------------------------------------------
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+
+print(f"Training samples: {len(X_train)}")
+print(f"Testing samples: {len(X_test)}")
+
+
+# ---------------------------------------------------------
+# Random Forest Model
+# ---------------------------------------------------------
+
+model = RandomForestClassifier(
+    n_estimators=200,
+    max_depth=10,
+    random_state=42,
+    class_weight="balanced"
+)
+
+
+print("\nTraining model...")
+
+model.fit(X_train, y_train)
+
+
+# ---------------------------------------------------------
+# Evaluate Model
+# ---------------------------------------------------------
+
+predictions = model.predict(X_test)
+
+accuracy = accuracy_score(y_test, predictions)
+
+print("\n-----------------------------")
+print("MODEL RESULTS")
+print("-----------------------------")
+
+print(f"Accuracy: {accuracy * 100:.2f}%")
+
+print("\nClassification Report:")
+print(classification_report(y_test, predictions))
+
+
+# ---------------------------------------------------------
+# Feature Importance
+# ---------------------------------------------------------
+
+print("\nFeature Importance:")
+
+for feature, importance in zip(
+    FEATURES,
+    model.feature_importances_
+):
+    print(
+        f"{feature}: {importance:.4f}"
+    )
+
+
+# ---------------------------------------------------------
+# Create model directory
+# ---------------------------------------------------------
+
+os.makedirs(
+    os.path.dirname(MODEL_PATH),
+    exist_ok=True
+)
+
+
+# ---------------------------------------------------------
+# Save Model
+# ---------------------------------------------------------
+
+joblib.dump(
+    {
+        "model": model,
+        "features": FEATURES
+    },
+    MODEL_PATH
+)
+
+
+print("\n-----------------------------")
+print("SUCCESS")
+print("-----------------------------")
+print(f"Model saved to: {MODEL_PATH}")
